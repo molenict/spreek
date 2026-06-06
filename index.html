@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spreek App">
+<meta name="theme-color" content="#1e1a14">
+<title>Spreek App</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #f4efe6;
+  --card:    #fffdf8;
+  --sidebar: #1e1a14;
+  --text:    #1a1209;
+  --muted:   #7a6f5c;
+  --accent:  #c94a1a;
+  --radius:  18px;
+  --shadow:  0 2px 10px rgba(0,0,0,0.10);
+  --btn-h:   96px;
+  --sb-h:    80px;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ════════════════════════════════
+   APP SHELL  –  sidebar + content
+   ════════════════════════════════ */
+.app {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  grid-template-rows: auto 1fr;
+  height: 100dvh;
+}
+
+/* ── TOP BAR (spans full width) ── */
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--card);
+  border-bottom: 2px solid #e0d8c8;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  z-index: 30;
+  box-shadow: var(--shadow);
+}
+.topbar h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.6rem;
+  flex: 1;
+}
+.speaking-indicator {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+.speaking-indicator.visible { display: flex; }
+.wave { display: flex; gap: 3px; align-items: flex-end; height: 18px; }
+.wave span { display: block; width: 4px; background: var(--accent); border-radius: 2px; animation: wave 0.8s infinite ease-in-out; }
+.wave span:nth-child(1) { height: 6px;  animation-delay: 0s;    }
+.wave span:nth-child(2) { height: 14px; animation-delay: 0.15s; }
+.wave span:nth-child(3) { height: 9px;  animation-delay: 0.30s; }
+.wave span:nth-child(4) { height: 16px; animation-delay: 0.10s; }
+@keyframes wave { 0%,100%{transform:scaleY(0.5)} 50%{transform:scaleY(1.4)} }
+
+.voice-select {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.85rem;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #d0c8b8;
+  background: var(--bg);
+  color: var(--text);
+  width: 170px;
+  cursor: pointer;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--sidebar);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0 24px;
+  overflow-y: auto;
+  gap: 4px;
+  border-right: 2px solid #0a0806;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  border-left: 4px solid transparent;
+  padding: 16px 20px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #a09070;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.tab-btn .ti { font-size: 1.35rem; }
+.tab-btn:hover  { background: rgba(255,255,255,0.06); color: #d0c0a0; }
+.tab-btn.active { background: rgba(255,255,255,0.10); color: #ffffff; border-left-color: var(--accent); }
+
+/* ── CONTENT AREA ── */
+.content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Uitlegknop + tekstvak bovenaan content */
+.top-panel {
+  background: var(--card);
+  border-bottom: 2px solid #e0d8c8;
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.uitleg-btn {
+  background: #1a4a7a;
+  color: white;
+  border: none;
+  border-radius: 14px;
+  padding: 16px 22px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 4px 14px rgba(26,74,122,0.28);
+  transition: filter 0.12s, transform 0.1s;
+  text-align: left;
+  line-height: 1.4;
+}
+.uitleg-btn:active { transform: scale(0.985); filter: brightness(0.88); }
+.uitleg-btn .ui { font-size: 2rem; flex-shrink: 0; }
+
+.textarea-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+textarea {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1.2rem;
+  line-height: 1.5;
+  border: 2px solid #d8d0c0;
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: var(--bg);
+  color: var(--text);
+  resize: none;
+  outline: none;
+  flex: 1;
+  min-height: 80px;
+  transition: border-color 0.15s;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: #b8ae9e; }
+
+.textarea-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.btn-speak {
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 22px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 3px 12px rgba(201,74,26,0.25);
+  transition: filter 0.12s, transform 0.1s;
+  white-space: nowrap;
+}
+.btn-speak:active { transform: scale(0.97); filter: brightness(0.88); }
+.btn-speak.speaking { background: #7a2c1a; animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{box-shadow:0 3px 10px rgba(201,74,26,0.22)} 50%{box-shadow:0 3px 22px rgba(201,74,26,0.55)} }
+
+.btn-clear {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1.5px solid #d0c8b8;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.12s;
+  white-space: nowrap;
+}
+.btn-clear:active { background: #e8e0d0; }
+
+.speed-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.speed-row input[type=range] { flex: 1; accent-color: var(--accent); height: 4px; }
+.speed-label { font-weight: 700; color: var(--text); min-width: 34px; }
+
+/* ── SCROLL AREA ── */
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 24px;
+}
+
+/* ── PANELS ── */
+.panel { display: none; flex-direction: column; gap: 18px; }
+.panel.active { display: flex; }
+
+.section-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+/* ── BIG BUTTONS ── */
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+.pb {
+  height: var(--btn-h);
+  border: none;
+  border-radius: var(--radius);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: white;
+  box-shadow: var(--shadow);
+  transition: filter 0.12s, transform 0.1s;
+  padding: 0 10px;
+  text-align: center;
+  line-height: 1.25;
+}
+.pb:active { transform: scale(0.95); filter: brightness(0.85); }
+.pb .pi { font-size: 1.8rem; }
+
+.pb.green  { background: #2c6b4a; }
+.pb.red    { background: #c94a1a; }
+.pb.blue   { background: #1a4a7a; }
+.pb.purple { background: #6b2c7a; }
+.pb.amber  { background: #9a6a10; }
+.pb.teal   { background: #1a6b6b; }
+.pb.slate  { background: #3a4a5a; }
+.pb.rose   { background: #8a2a3a; }
+.pb.pink   { background: #8a3a6b; }
+.pb.indigo { background: #3a2a8a; }
+.pb.olive  { background: #5a6a1a; }
+.pb.brown  { background: #6a3a1a; }
+
+/* Small buttons */
+.sb {
+  height: var(--sb-h);
+  border: 1.5px solid #d0c8b8;
+  background: var(--card);
+  border-radius: 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: var(--shadow);
+  padding: 8px 6px;
+  text-align: center;
+  line-height: 1.3;
+  transition: background 0.12s, transform 0.1s;
+}
+.sb:active { background: #e8e0d0; transform: scale(0.95); }
+.sb .si { font-size: 1.5rem; }
+
+/* Wide buttons */
+.wb {
+  width: 100%;
+  min-height: 62px;
+  border: 1.5px solid #d0c8b8;
+  background: var(--card);
+  border-radius: 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  box-shadow: var(--shadow);
+  transition: background 0.12s, transform 0.1s;
+  text-align: left;
+}
+.wb:active { background: #e8e0d0; transform: scale(0.985); }
+.wb .wi { font-size: 1.4rem; flex-shrink: 0; }
+
+/* Wide buttons grid 2 col */
+.wgrid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* History */
+.history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-item {
+  background: var(--card);
+  border: 1.5px solid #e0d8c8;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: background 0.12s;
+}
+.history-item:active { background: #e8e0d0; }
+.history-text { flex: 1; color: var(--text); }
+
+footer {
+  text-align: center;
+  padding: 8px;
+  font-size: 0.72rem;
+  color: #c0b8a8;
+  border-top: 1px solid #e0d8c8;
+  background: var(--card);
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <h1>🗣️ Spreek App</h1>
+    <div class="speaking-indicator" id="speakingInd">
+      <div class="wave"><span></span><span></span><span></span><span></span></div>
+      Bezig met voorlezen…
+    </div>
+    <select class="voice-select" id="voiceSelect" title="Stem kiezen"></select>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <button class="tab-btn active" onclick="switchTab('basis')"   data-tab="basis">  <span class="ti">💬</span> Basis</button>
+    <button class="tab-btn"        onclick="switchTab('partner')" data-tab="partner"><span class="ti">❤️</span> Partner</button>
+    <button class="tab-btn"        onclick="switchTab('lichaam')" data-tab="lichaam"><span class="ti">🩺</span> Lichaam</button>
+    <button class="tab-btn"        onclick="switchTab('thuis')"   data-tab="thuis">  <span class="ti">🏠</span> Thuis</button>
+    <button class="tab-btn"        onclick="switchTab('gevoel')"  data-tab="gevoel"> <span class="ti">😊</span> Gevoel</button>
+    <button class="tab-btn"        onclick="switchTab('recent')"  data-tab="recent"> <span class="ti">🕐</span> Recent</button>
+  </nav>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- Uitleg + tekstvak -->
+    <div class="top-panel">
+      <button class="uitleg-btn" onclick="sp('Ik kan momenteel niet praten. Door mijn functionele neurologische stoornis. Ik kan de zinnen in mijn hoofd wel maken, maar kan de verbinding met mijn mond niet meer maken. Af en toe komt er een woord of een zin uit, vandaar dat ik met mijn telefoon communiceer.')">
+        <span class="ui">ℹ️</span>
+        <span>Ik kan momenteel niet praten — tik om dit uit te leggen</span>
+      </button>
+      <div class="textarea-row">
+        <textarea id="textInput" placeholder="Typ hier wat je wilt zeggen… (Enter = voorlezen)" rows="3"></textarea>
+        <div class="textarea-actions">
+          <button class="btn-speak" id="speakBtn" onclick="speakText()">▶ Voorlezen</button>
+          <button class="btn-clear" onclick="clearText()">✕ Wissen</button>
+        </div>
+      </div>
+      <div class="speed-row">
+        <span>🐢</span>
+        <input type="range" id="speedSlider" min="0.5" max="1.5" step="0.05" value="0.9">
+        <span>🐇</span>
+        <span class="speed-label" id="speedLabel">0.9×</span>
+      </div>
+    </div>
+
+    <div class="scroll-area">
+
+      <!-- ── PANEL: BASIS ── -->
+      <div class="panel active" id="panel-basis">
+        <div>
+          <div class="section-label">Snel antwoorden</div>
+          <div class="grid-4">
+            <button class="pb green"  onclick="sp('Ja')">           <span class="pi">✅</span>Ja</button>
+            <button class="pb red"    onclick="sp('Nee')">          <span class="pi">❌</span>Nee</button>
+            <button class="pb blue"   onclick="sp('Alstublieft')">  <span class="pi">🙏</span>Alstublieft</button>
+            <button class="pb purple" onclick="sp('Dank u wel')">   <span class="pi">💛</span>Dank u wel</button>
+            <button class="pb amber"  onclick="sp('Oké')">          <span class="pi">👍</span>Oké</button>
+            <button class="pb teal"   onclick="sp('Help mij alstublieft')"><span class="pi">🆘</span>Help mij</button>
+            <button class="pb rose"   onclick="sp('Ik weet het niet')">   <span class="pi">🤷</span>Weet niet</button>
+            <button class="pb slate"  onclick="sp('Even wachten, alstublieft')"><span class="pi">⏳</span>Wachten</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Algemeen</div>
+          <div class="grid-4">
+            <button class="sb" onclick="sp('Begrepen')">                      <span class="si">👂</span>Begrepen</button>
+            <button class="sb" onclick="sp('Kunt u dat herhalen?')">           <span class="si">🔁</span>Herhalen</button>
+            <button class="sb" onclick="sp('Wat zei u?')">                     <span class="si">❓</span>Wat zei u?</button>
+            <button class="sb" onclick="sp('Dat begrijp ik niet')">            <span class="si">😕</span>Begrijp niet</button>
+            <button class="sb" onclick="sp('Spreek langzamer alstublieft')">   <span class="si">🐢</span>Langzamer</button>
+            <button class="sb" onclick="sp('Ik luister')">                     <span class="si">👂</span>Ik luister</button>
+            <button class="sb" onclick="sp('Één moment alstublieft')">         <span class="si">☝️</span>Één moment</button>
+            <button class="sb" onclick="sp('Kunt u dat opschrijven?')">        <span class="si">✏️</span>Schrijf op</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PANEL: PARTNER ── -->
+      <div class="panel" id="panel-partner">
+        <div>
+          <div class="section-label">Liefde &amp; verbinding</div>
+          <div class="grid-4">
+            <button class="pb pink"   onclick="sp('Ik hou van je')">           <span class="pi">❤️</span>Ik hou van je</button>
+            <button class="pb rose"   onclick="sp('Ik mis je')">               <span class="pi">🥺</span>Ik mis je</button>
+            <button class="pb purple" onclick="sp('Geef mij een knuffel')">    <span class="pi">🤗</span>Knuffel</button>
+            <button class="pb indigo" onclick="sp('Blijf bij mij')">           <span class="pi">🫶</span>Blijf bij mij</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Praktisch</div>
+          <div class="grid-4">
+            <button class="sb" onclick="sp('Kun je me helpen?')">              <span class="si">🙋</span>Help me</button>
+            <button class="sb" onclick="sp('Kun je erbij komen?')">            <span class="si">👋</span>Kom hier</button>
+            <button class="sb" onclick="sp('Ik heb je nodig')">               <span class="si">💙</span>Nodig jou</button>
+            <button class="sb" onclick="sp('Dank je wel, lieverd')">           <span class="si">💛</span>Dank, lieverd</button>
+            <button class="sb" onclick="sp('Kun jij dat even doen?')">         <span class="si">👉</span>Kun jij dat?</button>
+            <button class="sb" onclick="sp('Ik wil graag praten')">            <span class="si">💬</span>Praten</button>
+            <button class="sb" onclick="sp('Ik ben blij dat jij er bent')">    <span class="si">😊</span>Blij met jou</button>
+            <button class="sb" onclick="sp('Ik ben trots op ons')">            <span class="si">🏆</span>Trots op ons</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Gevoelens delen</div>
+          <div class="wgrid-2">
+            <button class="wb" onclick="sp('Het gaat nu niet zo goed met mij')">        <span class="wi">😔</span>Het gaat niet zo goed met mij</button>
+            <button class="wb" onclick="sp('Ik maak mij zorgen')">                       <span class="wi">😟</span>Ik maak mij zorgen</button>
+            <button class="wb" onclick="sp('Ik voel mij eenzaam')">                      <span class="wi">🫂</span>Ik voel mij eenzaam</button>
+            <button class="wb" onclick="sp('Kun je mij een beetje geruststellen?')">     <span class="wi">🤝</span>Kun je mij geruststellen?</button>
+            <button class="wb" onclick="sp('Ik ben blij dat jij er bent')">              <span class="wi">😊</span>Ik ben blij dat jij er bent</button>
+            <button class="wb" onclick="sp('Vandaag gaat het moeilijker dan anders')">   <span class="wi">🌧️</span>Vandaag is het moeilijker</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PANEL: LICHAAM ── -->
+      <div class="panel" id="panel-lichaam">
+        <div>
+          <div class="section-label">Pijn &amp; ongemak</div>
+          <div class="grid-4">
+            <button class="pb red"   onclick="sp('Ik heb pijn')">              <span class="pi">😣</span>Ik heb pijn</button>
+            <button class="pb amber" onclick="sp('Ik voel mij niet goed')">    <span class="pi">🤒</span>Niet goed</button>
+            <button class="pb rose"  onclick="sp('Ik heb hoofdpijn')">         <span class="pi">🤕</span>Hoofdpijn</button>
+            <button class="pb slate" onclick="sp('Ik ben misselijk')">         <span class="pi">🤢</span>Misselijk</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Behoeften</div>
+          <div class="grid-4">
+            <button class="sb" onclick="sp('Ik heb dorst')">         <span class="si">💧</span>Dorst</button>
+            <button class="sb" onclick="sp('Ik heb honger')">        <span class="si">🍽️</span>Honger</button>
+            <button class="sb" onclick="sp('Ik ben moe')">           <span class="si">😴</span>Moe</button>
+            <button class="sb" onclick="sp('Ik wil liggen')">        <span class="si">🛏️</span>Liggen</button>
+            <button class="sb" onclick="sp('Ik wil zitten')">        <span class="si">🪑</span>Zitten</button>
+            <button class="sb" onclick="sp('Ik moet naar het toilet')"><span class="si">🚽</span>Toilet</button>
+            <button class="sb" onclick="sp('Ik wil frisse lucht')">  <span class="si">🌬️</span>Frisse lucht</button>
+            <button class="sb" onclick="sp('Ik wil bewegen')">       <span class="si">🚶</span>Bewegen</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Pijnlocatie</div>
+          <div class="grid-4">
+            <button class="sb" onclick="sp('Mijn hoofd doet pijn')">  <span class="si">🧠</span>Hoofd</button>
+            <button class="sb" onclick="sp('Mijn keel doet pijn')">   <span class="si">🗣️</span>Keel</button>
+            <button class="sb" onclick="sp('Mijn borst doet pijn')">  <span class="si">💔</span>Borst</button>
+            <button class="sb" onclick="sp('Mijn buik doet pijn')">   <span class="si">🫁</span>Buik</button>
+            <button class="sb" onclick="sp('Mijn rug doet pijn')">    <span class="si">🦴</span>Rug</button>
+            <button class="sb" onclick="sp('Mijn been doet pijn')">   <span class="si">🦵</span>Been</button>
+            <button class="sb" onclick="sp('Mijn arm doet pijn')">    <span class="si">💪</span>Arm</button>
+            <button class="sb" onclick="sp('Mijn voet doet pijn')">   <span class="si">🦶</span>Voet</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Medicatie &amp; zorg</div>
+          <div class="wgrid-2">
+            <button class="wb" onclick="sp('Ik wil mijn medicijnen innemen')">  <span class="wi">💊</span>Medicijnen innemen</button>
+            <button class="wb" onclick="sp('Kun je de dokter bellen?')">         <span class="wi">📞</span>Bel de dokter</button>
+            <button class="wb" onclick="sp('Het gaat nu beter')">                <span class="wi">😌</span>Het gaat beter</button>
+            <button class="wb" onclick="sp('Ik heb hulp nodig')">               <span class="wi">🆘</span>Ik heb hulp nodig</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PANEL: THUIS ── -->
+      <div class="panel" id="panel-thuis">
+        <div>
+          <div class="section-label">Omgeving</div>
+          <div class="grid-4">
+            <button class="sb" onclick="sp('Zet de televisie aan')">          <span class="si">📺</span>TV aan</button>
+            <button class="sb" onclick="sp('Zet de televisie uit')">          <span class="si">📴</span>TV uit</button>
+            <button class="sb" onclick="sp('Zet het geluid harder')">         <span class="si">🔊</span>Harder</button>
+            <button class="sb" onclick="sp('Zet het geluid zachter')">        <span class="si">🔉</span>Zachter</button>
+            <button class="sb" onclick="sp('Doe het licht aan')">             <span class="si">💡</span>Licht aan</button>
+            <button class="sb" onclick="sp('Doe het licht uit')">             <span class="si">🌑</span>Licht uit</button>
+            <button class="sb" onclick="sp('Doe het raam open')">             <span class="si">🪟</span>Raam open</button>
+            <button class="sb" onclick="sp('Doe het raam dicht')">            <span class="si">🔒</span>Raam dicht</button>
+            <button class="sb" onclick="sp('Ik heb het koud')">               <span class="si">🥶</span>Koud</button>
+            <button class="sb" onclick="sp('Ik heb het warm')">               <span class="si">🥵</span>Warm</button>
+            <button class="sb" onclick="sp('Kun je iets te drinken halen?')"> <span class="si">☕</span>Drinken</button>
+            <button class="sb" onclick="sp('Kun je iets te eten halen?')">    <span class="si">🍞</span>Eten</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Communicatie</div>
+          <div class="wgrid-2">
+            <button class="wb" onclick="sp('Kun je mijn telefoon pakken?')">    <span class="wi">📱</span>Mijn telefoon pakken</button>
+            <button class="wb" onclick="sp('Kun je dat opschrijven?')">         <span class="wi">✏️</span>Schrijf dat op</button>
+            <button class="wb" onclick="sp('Bel straks even terug')">           <span class="wi">📞</span>Bel straks terug</button>
+            <button class="wb" onclick="sp('Er is iemand aan de deur')">        <span class="wi">🚪</span>Er is iemand aan de deur</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PANEL: GEVOEL ── -->
+      <div class="panel" id="panel-gevoel">
+        <div>
+          <div class="section-label">Hoe voel ik mij?</div>
+          <div class="grid-4">
+            <button class="pb green"  onclick="sp('Ik voel mij goed')">        <span class="pi">😊</span>Goed</button>
+            <button class="pb amber"  onclick="sp('Het gaat wel')">             <span class="pi">😐</span>Gaat wel</button>
+            <button class="pb slate"  onclick="sp('Ik voel mij niet lekker')"> <span class="pi">😔</span>Niet lekker</button>
+            <button class="pb rose"   onclick="sp('Ik voel mij verdrietig')">  <span class="pi">😢</span>Verdrietig</button>
+            <button class="pb purple" onclick="sp('Ik ben bang')">              <span class="pi">😨</span>Bang</button>
+            <button class="pb teal"   onclick="sp('Ik ben blij')">              <span class="pi">😄</span>Blij</button>
+            <button class="pb brown"  onclick="sp('Ik ben gefrustreerd')">      <span class="pi">😤</span>Gefrustreerd</button>
+            <button class="pb indigo" onclick="sp('Ik ben dankbaar')">          <span class="pi">🙏</span>Dankbaar</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Meer zeggen</div>
+          <div class="wgrid-2">
+            <button class="wb" onclick="sp('Ik wil even alleen zijn')">                   <span class="wi">🚶</span>Ik wil even alleen zijn</button>
+            <button class="wb" onclick="sp('Ik heb behoefte aan rust')">                  <span class="wi">😌</span>Ik heb behoefte aan rust</button>
+            <button class="wb" onclick="sp('Ik wil graag afleiding')">                    <span class="wi">🎵</span>Ik wil graag afleiding</button>
+            <button class="wb" onclick="sp('Ik wil iemand spreken')">                     <span class="wi">💬</span>Ik wil iemand spreken</button>
+            <button class="wb" onclick="sp('Vandaag gaat het moeilijker dan anders')">    <span class="wi">🌧️</span>Vandaag is het moeilijker</button>
+            <button class="wb" onclick="sp('Ik ben trots op mezelf')">                    <span class="wi">⭐</span>Ik ben trots op mezelf</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PANEL: RECENT ── -->
+      <div class="panel" id="panel-recent">
+        <div class="section-label">Eerder gezegd</div>
+        <div class="history-list" id="historyList">
+          <p style="color:var(--muted);font-size:0.95rem;padding:16px 0;">Nog niets gezegd. Gebruik de knoppen of het tekstvak.</p>
+        </div>
+      </div>
+
+    </div><!-- end scroll-area -->
+
+    <footer>Tik op een knop om voor te lezen &nbsp;•&nbsp; Alles blijft lokaal op dit apparaat</footer>
+  </div><!-- end content -->
+
+</div><!-- end app -->
+
+<script>
+  let voices = [];
+  let history = [];
+
+  const textInput   = document.getElementById('textInput');
+  const voiceSelect = document.getElementById('voiceSelect');
+  const speakBtn    = document.getElementById('speakBtn');
+  const speakingInd = document.getElementById('speakingInd');
+  const speedSlider = document.getElementById('speedSlider');
+  const speedLabel  = document.getElementById('speedLabel');
+
+  speedSlider.addEventListener('input', () => {
+    const v = parseFloat(speedSlider.value).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+    speedLabel.textContent = v + '×';
+  });
+
+  function loadVoices() {
+    voices = speechSynthesis.getVoices();
+    voiceSelect.innerHTML = '';
+    const nl = voices.filter(v => v.lang.startsWith('nl'));
+    const list = nl.length ? nl : voices;
+    list.forEach(v => {
+      const o = document.createElement('option');
+      o.textContent = v.name.length > 22 ? v.name.slice(0,20)+'…' : v.name;
+      o.dataset.voiceName = v.name;
+      voiceSelect.appendChild(o);
+    });
+  }
+  if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+  loadVoices();
+  setTimeout(loadVoices, 600);
+
+  function getVoice() {
+    const n = voiceSelect.selectedOptions[0]?.dataset.voiceName;
+    return voices.find(v => v.name === n) || null;
+  }
+
+  function speak(text) {
+    if (!text.trim()) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'nl-NL';
+    u.rate = parseFloat(speedSlider.value);
+    const v = getVoice();
+    if (v) u.voice = v;
+    u.onstart = () => {
+      speakBtn.classList.add('speaking');
+      speakBtn.innerHTML = '⏹ Stop';
+      speakingInd.classList.add('visible');
+    };
+    u.onend = u.onerror = () => {
+      speakBtn.classList.remove('speaking');
+      speakBtn.innerHTML = '▶ Voorlezen';
+      speakingInd.classList.remove('visible');
+    };
+    speechSynthesis.speak(u);
+  }
+
+  function sp(phrase) { addHistory(phrase); speak(phrase); }
+
+  function speakText() {
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+    const t = textInput.value.trim();
+    if (!t) return;
+    addHistory(t);
+    speak(t);
+  }
+
+  function clearText() {
+    speechSynthesis.cancel();
+    textInput.value = '';
+    textInput.focus();
+  }
+
+  function addHistory(text) {
+    history = history.filter(h => h !== text);
+    history.unshift(text);
+    if (history.length > 30) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('historyList');
+    if (!history.length) {
+      list.innerHTML = '<p style="color:var(--muted);font-size:0.95rem;padding:16px 0;">Nog niets gezegd.</p>';
+      return;
+    }
+    list.innerHTML = history.map(h =>
+      `<div class="history-item" onclick="sp(${JSON.stringify(h)})">
+        <span style="font-size:1.1rem;color:var(--muted)">🔁</span>
+        <span class="history-text">${h}</span>
+      </div>`
+    ).join('');
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  }
+
+  textInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); speakText(); }
+  });
+</script>
+</body>
+</html>
